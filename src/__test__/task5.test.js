@@ -1,35 +1,64 @@
-import { myDouble, myMul, myTriple } from '../task5'
+import { deleteData } from '../main'
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 
-describe('Multiplication functions tests', () => {
-  test('myMul correctly multiplies two numbers', () => {
-    expect(myMul(2, 3)).toBe(6)
-    expect(myMul(4, 5)).toBe(20)
+let originalConsoleError // Визначаємо змінну в області видимості, доступній для обох хуків
+let originalConsoleLog // Визначаємо змінну в області видимості, доступній для обох хуків
+
+// Мокуємо `fetch` глобально за допомогою vitest
+beforeEach(() => {
+  originalConsoleError = console.error // Зберігаємо оригінальний console.error
+  originalConsoleLog = console.log // Зберігаємо оригінальний console.log
+  console.error = vi.fn() // Приглушаємо console.error
+  console.log = vi.fn() // Приглушаємо console.log
+  global.fetch = vi.fn()
+})
+
+afterEach(() => {
+  console.error = originalConsoleError // Відновлюємо console.error
+  console.log = originalConsoleLog // Відновлюємо console.log
+  vi.clearAllMocks()
+})
+
+describe('deleteData function error handling', () => {
+  it('returns true on successful deletion', async () => {
+    // Симулюємо успішну відповідь
+    global.fetch.mockResolvedValue({ ok: true, status: 200 })
+
+    const id = 1 // Використовуємо ідентифікатор для сценарію успішного видалення
+    const result = await deleteData(id)
+    expect(result).toBe(true) // Явно перевіряємо, що результат є true
+
+    // Перевіряємо, що fetch був викликаний з правильним URL і методом
+    expect(fetch).toHaveBeenCalledWith(`https://jsonplaceholder.typicode.com/posts/${id}`, {
+      method: 'DELETE'
+    })
   })
 
-  test('myDouble correctly doubles the number', () => {
-    expect(myDouble(3)).toBe(6)
-    expect(myDouble(4)).toBe(8)
-    expect(myDouble(5)).toBe(10)
+  it('returns error message when the fetch call fails', async () => {
+    // Симулюємо помилку fetch запиту
+    global.fetch.mockRejectedValue(new Error('Network failure'))
+
+    const id = 3 // Використовуємо ідентифікатор, який симулює сценарій помилки
+    const result = await deleteData(id)
+    expect(result).toBe('Network failure') // Перевіряємо, що функція повернула повідомлення помилки
+
+    // Перевіряємо, що fetch був викликаний з правильним URL і методом
+    expect(fetch).toHaveBeenCalledWith(`https://jsonplaceholder.typicode.com/posts/${id}`, {
+      method: 'DELETE'
+    })
   })
 
-  test('myTriple correctly triples the number', () => {
-    expect(myTriple(3)).toBe(9)
-    expect(myTriple(4)).toBe(12)
-    expect(myTriple(5)).toBe(15)
-  })
+  it('returns status code on non-200 response', async () => {
+    // Симулюємо відповідь, що імітує неуспішне видалення
+    global.fetch.mockResolvedValue({ ok: false, status: 500 })
 
-  test('myDouble and myTriple are created using myMul.bind', () => {
-    const code = `
-      export const myDouble = (n) => {
-        const myBind = myMul.bind(null, 2);
-        return myBind(n);
-      }
-      export const myTriple = (n) => {
-        const tripleNum = myMul.bind(null, 3);
-        return tripleNum(n);
-      }
-    `;
-    
-    expect(code).toMatch(/myMul\.bind/);
-  });
-});
+    const id = 4 // Ідентифікатор для сценарію неуспішного видалення
+    const result = await deleteData(id)
+    expect(result).toBe(500) // Перевіряємо, що функція повернула статус код помилки
+
+    // Перевіряємо, що fetch був викликаний з правильним URL і методом
+    expect(fetch).toHaveBeenCalledWith(`https://jsonplaceholder.typicode.com/posts/${id}`, {
+      method: 'DELETE'
+    })
+  })
+})

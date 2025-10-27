@@ -1,25 +1,52 @@
-import { myPow } from '../task3'
+import { putData } from '../main'
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 
-describe('myPow function tests', () => {
-  const myPrint = (a, b, res) => `${a}^${b}=${res}`;
+let originalConsoleError // Визначаємо змінну в області видимості, доступній для обох хуків
+let originalConsoleLog // Визначаємо змінну в області видимості, доступній для обох хуків
 
-  test('myPow calculates power correctly and returns expected string for 3^4', () => {
-    expect(myPow(3, 4, myPrint)).toBe('3^4=81');
-  });
+// Мокуємо `fetch` глобально за допомогою vitest
+beforeEach(() => {
+  originalConsoleError = console.error // Зберігаємо оригінальний console.error
+  originalConsoleLog = console.log // Зберігаємо оригінальний console.log
+  console.error = vi.fn() // Приглушаємо console.error
+  console.log = vi.fn() // Приглушаємо console.log
+  global.fetch = vi.fn(() =>
+    Promise.resolve({
+      ok: true,
+      json: () => Promise.resolve({ message: 'Success' })
+    })
+  )
+})
 
-  test('myPow calculates power correctly and returns expected string for 2^3', () => {
-    expect(myPow(2, 3, myPrint)).toBe('2^3=8');
-  });
+afterEach(() => {
+  console.error = originalConsoleError // Відновлюємо console.error
+  console.log = originalConsoleLog // Відновлюємо console.log
+  vi.clearAllMocks()
+})
 
-  test('myPow calculates power correctly and returns expected string for 5^0', () => {
-    expect(myPow(5, 0, myPrint)).toBe('5^0=1');
-  });
+describe('putData function', () => {
+  it('successfully updates data and returns the result', async () => {
+    const id = 1
+    const newData = { title: 'Updated Post' }
 
-  test('myPow calculates power correctly and returns expected string for 2^1', () => {
-    expect(myPow(2, 1, myPrint)).toBe('2^1=2');
-  });
+    const result = await putData(id, newData)
+    expect(result).toEqual({ message: 'Success' })
+    expect(fetch).toHaveBeenCalledWith(
+      `https://jsonplaceholder.typicode.com/posts/${id}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(newData),
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      }
+    )
+  })
 
-  test('myPow handles negative exponents correctly for 2^-2', () => {
-    expect(myPow(2, -2, myPrint)).toBe('2^-2=0.25');
-  });
-});
+  it('returns error message on fetch failure', async () => {
+    global.fetch.mockImplementationOnce(() => Promise.reject(new Error('Network error')))
+
+    const result = await putData(1, {})
+    expect(result).toContain('Network error')
+  })
+})

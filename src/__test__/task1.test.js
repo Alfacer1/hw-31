@@ -1,39 +1,61 @@
-import { counter } from '../task1'
+import { getData } from '../main'
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 
-describe('Counter Functionality Tests', () => {
-  test('counter initializes and returns 0 when set to 0', () => {
-    // Test if the counter function correctly initializes the count to 0 and returns it
-    expect(counter(0)).toBe(0)
+let originalConsoleError // Визначаємо змінну в області видимості, доступній для обох хуків
+let originalConsoleLog // Визначаємо змінну в області видимості, доступній для обох хуків
+
+// Мокуємо `fetch` глобально за допомогою vitest
+beforeEach(() => {
+  originalConsoleError = console.error // Зберігаємо оригінальний console.error
+  originalConsoleLog = console.log // Зберігаємо оригінальний console.log
+  console.error = vi.fn() // Приглушаємо console.error
+  console.log = vi.fn() // Приглушаємо console.log
+  global.fetch = vi.fn()
+})
+
+afterEach(() => {
+  console.error = originalConsoleError // Відновлюємо console.error
+  console.log = originalConsoleLog // Відновлюємо console.log
+  vi.clearAllMocks()
+})
+
+describe('getData function', () => {
+  it('uses GET method for fetching data', async () => {
+    global.fetch.mockImplementationOnce(() => Promise.resolve({
+      ok: true,
+      json: () => Promise.resolve({ id: 1, title: 'Test Post' })
+    }))
+
+    await getData('/posts/1')
+
+    // Перевіряємо, що fetch викликаний з методом GET
+    expect(fetch.mock.calls[0][1].method).toBe('GET')
   })
 
-  test('counter increments correctly after being reset to 0', () => {
-    // Reset the counter to 0, then increment twice to test if it returns the expected value
-    counter(0) // reset
-    counter() // increment to 1
-    expect(counter()).toBe(2) // check if the counter increments to 2
+  it('returns data on successful fetch', async () => {
+    global.fetch.mockImplementationOnce(() => Promise.resolve({
+      ok: true,
+      json: () => Promise.resolve({ id: 1, title: 'Test Post' })
+    }))
+
+    const data = await getData('/posts/1')
+    expect(data).toEqual({ id: 1, title: 'Test Post' })
   })
 
-  test('counter handles sequential increments and resets correctly', () => {
-    // This tests a series of resets and increments to check if the counter maintains state correctly
-    expect(counter(100)).toBe(100) // reset to 100, expect 100
-    expect(counter()).toBe(101) // expect 101 after increment
-    expect(counter()).toBe(102) // expect 102 after increment
-    expect(counter(500)).toBe(500) // reset to 500, expect 500
-    expect(counter()).toBe(501) // expect 501 after increment
-    expect(counter()).toBe(502) // expect 502 after increment
-    expect(counter(9900)).toBe(9900) // reset to 9900, expect 9900
-    expect(counter()).toBe(9901) // expect 9901 after increment
-    expect(counter()).toBe(9902) // expect 9902 after increment
-    expect(counter()).toBe(9903) // expect 9903 after increment
+  it('returns status code on fetch error', async () => {
+    global.fetch.mockImplementationOnce(() => Promise.resolve({
+      ok: false,
+      status: 404
+    }))
+
+    const statusCode = await getData('/nonexistent')
+    expect(statusCode).toBe(404)
   })
 
-  test('counter increments correctly after multiple calls', () => {
-    // Test if the counter correctly increments after being reset and then called multiple times
-    counter(0) // reset to 0
-    counter() // increment to 1
-    counter() // increment to 2
-    expect(counter()).toBe(3) // expect 3 on the third increment
-    expect(counter()).toBe(4) // expect 4 on the fourth increment
-    expect(counter()).toBe(5) // expect 5 on the fifth increment
+  it('returns error message when fetch operation fails', async () => {
+    global.fetch.mockImplementationOnce(() => Promise.reject(new Error('Network error')))
+
+    const errorMessage = await getData('/error')
+    expect(errorMessage).toContain('Network error')
   })
 })

@@ -1,117 +1,266 @@
-console.log('#5. JavaScript homework example file')
+console.log('#14. JavaScript homework example file')
 
 /*
+ *
  * #1
  *
- * Створіть функцію counter(), яка має реалізувати лічильник за допомогою замикання:
- * функція може приймати число як аргумент counter(n)
- * якщо число передано у функцію - лічба починається із зазначеного числа
- * якщо ні - то лічба триває
- */
-
-// const counter = function() {}
-
-// console.log(counter()) // 0
-// console.log(counter()) // 1
-// console.log(counter(100)) // 100
-// console.log(counter()) // 101
-// console.log(counter()) // 102
-// console.log(counter(500)) // 500
-// console.log(counter()) // 501
-// console.log(counter()) // 502
-// console.log(counter(0)) // 0
-// console.log(counter()) // 1
-// console.log(counter()) // 2
-
-/*
- * #2
+ * Функціональні Вимоги:
+ * 1. Вхідні параметри:
+ *  - `segment`: Рядок, який представляє сегмент шляху URL до ресурсу на API. Наприклад: `/posts` для отримання списку постів, `/posts/1` для отримання посту з ідентифікатором 1.
  *
- * Створіть функцію counterFactory, яка має реалізувати три методи за допомогою замикання:
- * початкове значення лічильника - 0
- * counterFactory.value() - повертає значення лічильника
- * counterFactory.value(n) - встановлює значення лічильника, повертає нове значення
- * counterFactory.increment() - збільшує значення лічильника на 1
- * counterFactory.decrement() - зменшує значення лічильника на 1
- */
+ * 2. Запити до API:
+ *  - Виконати асинхронний HTTP GET запит до `https://jsonplaceholder.typicode.com`, додавши сегмент шляху `segment` до базового URL.
+ *  - Використати `fetch` для надсилання запиту.
+ *
+ * 3. Обробка відповідей:
+ *  - У разі успішної відповіді (HTTP статус 200-299), конвертувати відповідь у формат JSON і повернути отримані дані.
+ *  - Якщо відповідь вказує на помилку (HTTP статус виходить за межі 200-299), повернути HTTP статус як індикатор помилки.
+ *  - При виникненні помилки в процесі виконання запиту (наприклад, мережева помилка), логувати помилку у консоль і повертати текст помилки.
+ *
+ * 4. Логування:
+ *  - Вивести у консоль отримані дані при успішному запиті.
+ *  - Логувати помилку у консоль при її виникненні.
+ *
+ * Технічні вимоги:
+ * - Використання сучасних можливостей JavaScript (ES6+), зокрема асинхронних функцій (`async/await`).
+ * - Належне управління помилками та виключеннями.
+ * - Код має бути чистим, добре структурованим, зі зрозумілими назвами змінних та функцій.
+ *
+*/
 
-// const counterFactory = function () {}
+async function getData(segment) {
+  const BASE_URL = 'https://jsonplaceholder.typicode.com';
+  const fullUrl = `${BASE_URL}${segment}`;
 
-// console.log(counterFactory.value()) // 0
-// counterFactory.increment()
-// counterFactory.increment()
-// counterFactory.increment()
-// console.log(counterFactory.value()) // 3
-// counterFactory.decrement()
-// counterFactory.decrement()
-// console.log(counterFactory.value()) // 1
-// console.log(counterFactory.value(100)) // 100
-// counterFactory.decrement()
-// console.log(counterFactory.value()) // 99
-// console.log(counterFactory.value(200)) // 200
-// counterFactory.increment()
-// console.log(counterFactory.value()) // 201
+  try {
+    const response = await fetch(fullUrl, { method: 'GET' }); 
+    if (response.ok) {
+      const data = await response.json();
+      console.log(`Успішний запит до: ${fullUrl}`);
+      console.log('Отримані дані:', data);
+      return data;
+    } else {
+      console.error(`Помилка HTTP-статусу: ${response.status} при запиті до ${fullUrl}`);
+      return response.status;
+    }
+  } catch (error) {
+    console.error(`Мережева помилка під час запиту до ${fullUrl}:`, error.message);
+    return error.message;
+  }
+}
 
 /*
+ *
+ * #2
+ * Функціональні вимоги:
+ *
+ * 1. Вхідні параметри:
+ *  - `segment`: Рядок, що вказує на сегмент API для виконання POST запиту (наприклад, `/posts`).
+ *  - `data`: Об'єкт, який містить дані для відправки в тілі запиту.
+ *
+ * 2. Виконання запиту:
+ *  - Виконати асинхронний HTTP POST запит до `https://jsonplaceholder.typicode.com`, додавши `segment` до URL. Використати `data` як тіло запиту.
+ *  - Встановити необхідні заголовки для запиту, зокрема `Content-Type: application/json`.
+ *
+ * 3. Обробка відповіді:
+ *  - У разі успішного отримання відповіді (HTTP статус 200-299), конвертувати відповідь у формат JSON і повернути отримані дані.
+ *  - Якщо відповідь вказує на помилку (HTTP статус виходить за межі 200-299), повернути повідомлення про помилку.
+ *
+ * 4. Логування:
+ *  - Логувати у консоль результат або повідомлення про помилку.
+ *
+ * Технічні Вимоги:
+ * - Використання сучасних можливостей JavaScript (ES6+), зокрема асинхронних функцій (`async/await`).
+ * - Належне управління помилками та відповідями від API.
+ *
+*/
+
+async function postData(segment, data) {
+  const BASE_URL = 'https://jsonplaceholder.typicode.com';
+  const fullUrl = `${BASE_URL}${segment}`;
+
+  try {
+    const response = await fetch(fullUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(data),
+    });
+
+    if (response.ok) {
+      const responseData = await response.json();
+      console.log(`Успішний POST запит до: ${fullUrl}. Статус: ${response.status}`);
+      console.log('Отримані дані (включаючи присвоєний ID):', responseData);
+      return responseData;
+    } else {
+      const errorMsg = `HTTP error! status: ${response.status}`; 
+      console.error(`Помилка HTTP-статусу: ${response.status} ${response.statusText} при запиті до ${fullUrl}`);
+      return errorMsg;
+    }
+  } catch (error) {
+    const errorMsg = `Мережева помилка під час запиту до ${fullUrl}: ${error.message}`;
+    console.error(errorMsg);
+    return errorMsg;
+  }
+}
+
+/*
+ *
  * #3
  *
- * Створіть функцію myPow(a, b, myPrint). Всередині реалізуйте рекурсію для підрахунку результату піднесення числа a до ступеня b.
- * - Функція myPrint(a, b, res) - глобальна функція, що має генерувати з параметрів a, b, res рядок вигляду 'a^b=res' і повертати його.
- * - myPrint() має бути передана в myPow() як параметр і викликана всередині як callback-функція.
- * - функція myPow() як значення, що повертається, приймає результат myPrint().
- * Наприклад:
- * console.log(myPow(3, 4, myPrint)); // 3^4=81
- * console.log(myPow(2, 3, myPrint)); // 2^3=8
- * console.log(myPow(2, 0, myPrint))  // 2^0=1
- * console.log(myPow(2, -2, myPrint)) // 2^-2=0.25
- */
-
-// const myPrint = () => {}
-// const myPow = () => {}
-
-// console.log(myPow(3, 4, myPrint)) // 3^4=81
-// console.log(myPow(2, 3, myPrint)) // 2^3=8
-// console.log(myPow(2, 0, myPrint)) // 2^0=1
-// console.log(myPow(2, -2, myPrint)) // 2^-2=0.25
-
-
-/*
- * #4
- * Створіть функцію myMax(arr), яка як параметр приймає
- * довільний числовий масив і повертає максимальне число з переданого їй масиву.
- * У реалізації функції має бути застосовано метод Math.max() і apply().
- */
-
-// const list = [12, 23, 100, 34, 56, 9, 233]
-// const myMax = () => {}
-
-// console.log(myMax(list)); // 233
-
-/*
- * #5
+ * Функціональні вимоги:
  *
- * Створіть функцію myMul(a, b), яка буде множити числа а і b, повертаючи результат.
+ * 1. Вхідні параметри:
+ *  - `id`: Ідентифікатор об'єкта, який потрібно оновити.
+ *  - `data`: Об'єкт з даними для оновлення.
+ *
+ * 2. Виконання запиту:
+ *  - Виконати асинхронний HTTP PUT запит до `https://jsonplaceholder.typicode.com/posts/${id}` з використанням `id` та `data`.
+ *  - Встановити заголовок `Content-Type: application/json`.
+ * 3. Обробка відповідей:
+ *  - У разі успішної відповіді, конвертувати відповідь у формат JSON і повернути отримані дані.
+ *  - Якщо відповідь вказує на помилку (наприклад, неіснуючий ресурс або проблеми з сервером), повернути повідомлення про помилку.
+ *
+ * 4. Логування:
+ *  - Логувати у консоль результат або повідомлення про помилку.
+ *
+ * Технічні Вимоги:
+ * - Використання асинхронних функцій (`async/await`) для обробки HTTP запитів.
+ * - Належне управління помилками та відповідями від API.
+ *
  */
 
-// const myMul = () => {}
+async function putData(id, data) {
+  const fullUrl = `https://jsonplaceholder.typicode.com/posts/${id}`;
+
+  try {
+    const response = await fetch(fullUrl, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(data),
+    });
+    if (response.ok) {
+      const responseData = await response.json();
+      console.log(`Успішний PUT запит до: ${fullUrl}. Статус: ${response.status}`);
+      console.log('Оновлені дані:', responseData);
+      return responseData;
+    } else {
+      const errorMsg = `Помилка HTTP-статусу: ${response.status} ${response.statusText} при запиті до ${fullUrl}`;
+      console.error(errorMsg);
+      return errorMsg;
+    }
+  } catch (error) {
+    const errorMsg = `🛑 Мережева помилка під час запиту до ${fullUrl}: ${error.message}`;
+    console.error(errorMsg);
+    return errorMsg;
+  }
+}
 
 /*
- * Створіть функції myDouble(n), яка приймає один параметр і подвоює його.
- * Використовувати множення або інші математичні операції всередині функції - заборонено, тільки bind() і myMul().
- * Функція повертає результат обчислення.
+ *
+ * #4
+ * Функціональні вимоги:
+ *
+ * 1. Вхідні параметри:
+ *  - `id`: Ідентифікатор об'єкта, який потрібно оновити.
+ *  - `data`: Об'єкт з даними для оновлення.
+ *
+ * 2. Виконання запиту:
+ *  - Виконати асинхронний HTTP PATCH запит до `https://jsonplaceholder.typicode.com/posts/${id}` з використанням `id` та `data`.
+ *  - Встановити заголовок `Content-Type: application/json`.
+ *
+ * 3. Обробка відповідей:
+ *  - У разі успішної відповіді, конвертувати відповідь у формат JSON і повернути отримані дані.
+ *  - Якщо відповідь вказує на помилку (наприклад, неіснуючий ресурс або проблеми з сервером), повернути повідомлення про помилку.
+ *
+ * 4. Логування:
+ *  - Логувати у консоль результат або повідомлення про помилку.
+ *
+ * Технічні Вимоги:
+ * - Використання асинхронних функцій (`async/await`) для обробки HTTP запитів.
+ * - Належне управління помилками та відповідями від API.
+ *
  */
 
-// const myDouble
+async function patchData(id, data) {
+  const fullUrl = `https://jsonplaceholder.typicode.com/posts/${id}`;
 
-// console.log(myDouble(3)) // = myMul(2, 3) = 6
-// console.log(myDouble(4)) // = myMul(2, 4) = 8
-// console.log(myDouble(5)) // = myMul(2, 5) = 10
+  try {
+    const response = await fetch(fullUrl, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(data),
+    });
+    if (response.ok) {
+      const responseData = await response.json();
+      console.log(`Успішний PATCH запит до: ${fullUrl}. Статус: ${response.status}`);
+      console.log('Частково оновлені дані:', responseData);
+      return responseData;
+    } else {
+      const errorMsg = `Помилка HTTP-статусу: ${response.status} ${response.statusText} при запиті до ${fullUrl}`;
+      console.error(errorMsg);
+      return errorMsg;
+    }
+  } catch (error) {
+    const errorMsg = `Мережева помилка під час запиту до ${fullUrl}: ${error.message}`;
+    console.error(errorMsg);
+    return errorMsg;
+  }
+}
 
-// Аналогічним чином створюємо функцію myTriple(n), яка потроює параметр, що приймає, повертаючи результат.
+/*
+ *
+ * #5
+ * Функціональні вимоги:
+ *
+ * 1. Вхідні дані:
+ *  - Функція приймає один параметр id — ідентифікатор ресурсу, який потрібно видалити.
+ *
+ * 2. Запит на видалення:
+ *  - Виконати асинхронний HTTP DELETE запит до API за адресою https://jsonplaceholder.typicode.com/posts/${id}, де ${id} замінюється на конкретний ідентифікатор ресурсу для видалення.
+ *
+ * 3. Обробка відповіді:
+ *  - Якщо запит успішний (HTTP статус відповіді 200-299), логувати успішне повідомлення і повертати true.
+ *  - У випадку отримання відповіді зі статусом, що вказує на помилку (все, що поза діапазоном 200-299), логувати помилку зі статусом і повертати сам статус помилки.
+ *  - При виникненні помилки в процесі виконання запиту (наприклад, мережева помилка), логувати повідомлення про помилку і повертати текст помилки.
+ *
+ * 4. Логування:
+ *  - Успішне видалення: Логувати повідомлення у консоль у форматі: "Post with id [id] has been successfully deleted.", де [id] — це ідентифікатор видаленого ресурсу.
+ *  - Неуспішне видалення: Логувати повідомлення у консоль у форматі: "Failed to delete post with id [id]. Status: [status]", де [id] — ідентифікатор ресурсу, а [status] — HTTP статус відповіді.
+ *  - Помилка виконання запиту: Логувати повідомлення у консоль у форматі: "Error during deletion: [error message]", де [error message] — текст помилки.
+ *
+ * Технічні вимоги:
+ * - Використання асинхронних функцій (async/await) для обробки HTTP запитів.
+ * - Забезпечити належну обробку помилок та відповідей від API.
+ * - Функція повинна бути експортована для подальшого використання або тестування.
+ *
+ */
 
-// const myTriple
+async function deleteData(id) {
+  const fullUrl = `https://jsonplaceholder.typicode.com/posts/${id}`;
 
-// console.log(myTriple(3)) // = myMul(3, 3) = 9
-// console.log(myTriple(4)) // = myMul(3, 4) = 12
-// console.log(myTriple(5)) // = myMul(3, 5) = 15
+  try {
+    const response = await fetch(fullUrl, {
+      method: 'DELETE',
+    });
+    if (response.ok) {
+      console.log(`✅ Post with id ${id} has been successfully deleted.`);
+      return true;
+    } else {
+      const status = response.status;
+      console.error(`❌ Failed to delete post with id ${id}. Status: ${status}`);
+      return status;
+    }
+  } catch (error) {
+    const errorMessage = error.message;
+    console.error(`🛑 Error during deletion: ${errorMessage}`);
+    return errorMessage;
+  }
+}
 
-export { counter, counterFactory, myPow, myMax, myMul, myDouble, myTriple }
+export { getData, postData, putData, patchData, deleteData }

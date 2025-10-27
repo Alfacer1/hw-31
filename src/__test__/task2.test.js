@@ -1,66 +1,63 @@
-import { counterFactory } from '../task2'
+import { postData } from '../main'
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 
-describe('counterFactory functionality tests', () => {
-  beforeEach(() => {
-    // Reset counter to its initial value before each test
-    counterFactory.value(0)
+let originalConsoleError
+let originalConsoleLog
+
+// Мокуємо `fetch` глобально за допомогою vitest
+beforeEach(() => {
+  originalConsoleError = console.error
+  originalConsoleLog = console.log
+  console.error = vi.fn()
+  console.log = vi.fn()
+  global.fetch = vi.fn()
+})
+
+afterEach(() => {
+  console.error = originalConsoleError
+  console.log = originalConsoleLog
+  vi.clearAllMocks()
+})
+
+describe('postData function', () => {
+  it('uses POST method to send data', async () => {
+    const mockData = { title: 'Test', body: 'This is a test', userId: 1 }
+    global.fetch.mockImplementationOnce(() => Promise.resolve({
+      ok: true,
+      json: () => Promise.resolve(mockData)
+    }))
+
+    await postData('/posts', mockData)
+
+    // Перевіряємо, що fetch викликається із правильним методом, URL, заголовками та тілом
+    expect(fetch).toHaveBeenCalledWith(
+      'https://jsonplaceholder.typicode.com/posts',
+      {
+        method: 'POST',
+        body: JSON.stringify(mockData),
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      }
+    )
   })
 
-  test('Initial value of counter should be 0', () => {
-    expect(counterFactory.value()).toBe(0)
+  it('successfully posts data to an API', async () => {
+    const mockData = { title: 'Test', body: 'This is a test', userId: 1 }
+    global.fetch.mockImplementationOnce(() => Promise.resolve({
+      ok: true,
+      json: () => Promise.resolve(mockData)
+    }))
+
+    const result = await postData('/posts', mockData)
+    expect(result).toEqual(mockData)
+    expect(fetch).toHaveBeenCalledWith('https://jsonplaceholder.typicode.com/posts', expect.anything())
   })
 
-  test('Increment method should increase counter value by 1', () => {
-    counterFactory.increment()
-    expect(counterFactory.value()).toBe(1)
-  })
+  it('returns an error message on a failed request', async () => {
+    global.fetch.mockImplementationOnce(() => Promise.resolve({ ok: false, status: 404 }))
 
-  test('Decrement method should decrease counter value by 1', () => {
-    counterFactory.increment() // Increment first to avoid negative values
-    counterFactory.decrement()
-    expect(counterFactory.value()).toBe(0)
-  })
-
-  test('Value method should set counter to a new value', () => {
-    counterFactory.value(10)
-    expect(counterFactory.value()).toBe(10)
-  })
-
-  test('Counter should increment correctly from a new value', () => {
-    counterFactory.value(100)
-    counterFactory.increment()
-    expect(counterFactory.value()).toBe(101)
-  })
-
-  test('Counter should decrement correctly from a new value', () => {
-    counterFactory.value(200)
-    counterFactory.decrement()
-    expect(counterFactory.value()).toBe(199)
-  })
-
-  test('Multiple increments and decrements work as expected', () => {
-    counterFactory.increment()
-    counterFactory.increment()
-    counterFactory.decrement()
-    expect(counterFactory.value()).toBe(1)
-  })
-
-  test('Setting value directly and then incrementing works as expected', () => {
-    counterFactory.value(5)
-    counterFactory.increment()
-    expect(counterFactory.value()).toBe(6)
-  })
-
-  test('Setting value directly and then decrementing works as expected', () => {
-    counterFactory.value(3)
-    counterFactory.decrement()
-    expect(counterFactory.value()).toBe(2)
-  })
-
-  test('Counter should handle being set to 0 explicitly', () => {
-    counterFactory.value(0)
-    expect(counterFactory.value()).toBe(0)
-    counterFactory.increment()
-    expect(counterFactory.value()).toBe(1)
+    const result = await postData('/posts', {})
+    expect(result).toContain('HTTP error! status: 404')
   })
 })
